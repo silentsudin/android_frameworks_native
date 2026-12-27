@@ -387,7 +387,7 @@ public:
                                const std::string& uniqueId,
                                compositionengine::DisplayCreationArgsBuilder& builder) {
         ftl::FakeGuard guard(mFlinger->mStateLock);
-        return mFlinger->acquireVirtualDisplay(resolution, format, uniqueId, builder);
+        return mFlinger->acquireVirtualDisplay(resolution, format, uniqueId, builder, true);
     }
 
     auto destroyVirtualDisplay(const sp<IBinder>& displayToken) {
