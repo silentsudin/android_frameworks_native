@@ -73,12 +73,13 @@ TEST_F(FoldableTest, promotesPacesetterOnConcurrentPowerOff) {
     mFlinger.setPhysicalDisplayPowerMode(mInnerDisplay, PowerMode::OFF);
     ASSERT_EQ(mFlinger.scheduler()->pacesetterDisplayId(), getOuterDisplayId());
 
-    // The outer display should stay the pacesetter if both are powered on.
+    // The inner display should become the pacesetter again if both are powered on, as it is the
+    // primary display.
     // TODO(b/255635821): The pacesetter should depend on the displays' refresh rates.
     mFlinger.setPhysicalDisplayPowerMode(mInnerDisplay, PowerMode::ON);
-    ASSERT_EQ(mFlinger.scheduler()->pacesetterDisplayId(), getOuterDisplayId());
+    ASSERT_EQ(mFlinger.scheduler()->pacesetterDisplayId(), getInnerDisplayId());
 
-    // The inner display should become the pacesetter if the outer display powers off.
+    // ...and should still be if the outer display powers off.
     mFlinger.setPhysicalDisplayPowerMode(mOuterDisplay, PowerMode::OFF);
     ASSERT_EQ(mFlinger.scheduler()->pacesetterDisplayId(), getInnerDisplayId());
 }

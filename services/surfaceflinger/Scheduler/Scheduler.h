@@ -508,8 +508,8 @@ private:
     // 2. `desiredPacesetterId`, if specified
     // 3. powered-on display with the highest refresh rate in `mDisplays`
     // NOTE: If displays with highest refresh rates have roughly equal refresh rates,
-    // and the current pacesetter is among them, then the current pacesetter will remain the
-    // pacesetter.
+    // the primary display is preferred if it is among them. Otherwise, if the current pacesetter is
+    // among them, then the current pacesetter will remain the pacesetter.
     PhysicalDisplayId selectPacesetterDisplay(
             std::optional<PhysicalDisplayId> desiredPacesetterId = std::nullopt) const
             REQUIRES(kMainThreadContext) EXCLUDES(mDisplayLock);
@@ -595,6 +595,10 @@ private:
     ftl::Optional<PhysicalDisplayId> mPacesetterDisplayId GUARDED_BY(mDisplayLock);
 
     ftl::Optional<PhysicalDisplayId> mForcedPacesetterDisplayId GUARDED_BY(mDisplayLock)
+            GUARDED_BY(kMainThreadContext);
+
+    // The first registered display.
+    ftl::Optional<PhysicalDisplayId> mPrimaryDisplayId GUARDED_BY(mDisplayLock)
             GUARDED_BY(kMainThreadContext);
 
     ftl::Optional<DisplayRef> pacesetterDisplayLocked() REQUIRES(mDisplayLock) {

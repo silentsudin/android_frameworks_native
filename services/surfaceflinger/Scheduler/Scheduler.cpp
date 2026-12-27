@@ -271,6 +271,21 @@ PhysicalDisplayId Scheduler::selectPacesetterDisplayLocked(
         }
     }
 
+    // Otherwise, prefer the primary display. Panels with the same nominal refresh rate may differ
+    // slightly in practice, and frames paced for the faster one periodically queue up on the other.
+    // Without this, the display that happened to be powered on first would remain the pacesetter.
+    if (const auto primaryOpt = mPrimaryDisplayId.and_then(
+                [this](PhysicalDisplayId id)
+                        REQUIRES(mDisplayLock, kMainThreadContext) { return mDisplays.get(id); })) {
+        const Display& primary = primaryOpt->get();
+        if (primary.powerMode == hal::PowerMode::ON &&
+            isRefreshRateApproxEqual(primary, newPacesetterRefreshRate)) {
+            newPacesetterId = primary.displayId;
+            newPacesetterConnectionType = primary.connectionType;
+            newPacesetterRefreshRate = primary.selectorPtr->getActiveMode().modePtr->getPeakFps();
+        }
+    }
+
     // Prefer external displays as pacesetter, as it is more likely the external display will be the
     // user's main display.
     if (newPacesetterConnectionType != ui::DisplayConnectionType::External) {
@@ -338,6 +353,7 @@ void Scheduler::registerDisplayInternal(PhysicalDisplayId displayId,
     RefreshRateSelector& selector = *selectorPtr;
     const bool isNew = [&]() REQUIRES(kMainThreadContext) {
         std::scoped_lock lock(mDisplayLock);
+        if (isPrimary) mPrimaryDisplayId = displayId;
         return mDisplays
                 .emplace_or_replace(displayId, displayId, connectionType, std::move(selectorPtr),
                                     std::move(schedulePtr), mFeatures)

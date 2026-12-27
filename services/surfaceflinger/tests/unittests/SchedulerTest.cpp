@@ -972,6 +972,37 @@ TEST_F(SchedulerTest, resetForcedPacesetterDisplay) FTL_FAKE_GUARD(kMainThreadCo
     EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId1);
 }
 
+TEST_F(SchedulerTest, pacesetterIsPrimaryDisplayIfRefreshRatesAreEqual)
+FTL_FAKE_GUARD(kMainThreadContext) {
+    mScheduler->registerDisplay(kDisplayId1, ui::DisplayConnectionType::Internal,
+                                std::make_shared<RefreshRateSelector>(kDisplay1Modes,
+                                                                      kDisplay1Mode120->getId()));
+    mScheduler->registerDisplay(kDisplayId2, ui::DisplayConnectionType::Internal,
+                                std::make_shared<RefreshRateSelector>(kDisplay2Modes,
+                                                                      kDisplay2Mode120->getId()));
+
+    mScheduler->setDisplayPowerMode(kDisplayId1, hal::PowerMode::ON);
+    mScheduler->setDisplayPowerMode(kDisplayId2, hal::PowerMode::ON);
+    EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId1);
+
+    // The other display takes over while the primary display is off.
+    EXPECT_TRUE(mScheduler->setDisplayPowerMode(kDisplayId1, hal::PowerMode::OFF));
+    EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId2);
+
+    // The primary display becomes the pacesetter again when powered on, even though the current
+    // pacesetter is still on.
+    EXPECT_TRUE(mScheduler->setDisplayPowerMode(kDisplayId1, hal::PowerMode::ON));
+    EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId1);
+
+    // The order in which the displays are powered on does not matter.
+    mScheduler->setDisplayPowerMode(kDisplayId1, hal::PowerMode::OFF);
+    mScheduler->setDisplayPowerMode(kDisplayId2, hal::PowerMode::OFF);
+    mScheduler->setDisplayPowerMode(kDisplayId2, hal::PowerMode::ON);
+    EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId2);
+    mScheduler->setDisplayPowerMode(kDisplayId1, hal::PowerMode::ON);
+    EXPECT_EQ(mScheduler->pacesetterDisplayId(), kDisplayId1);
+}
+
 TEST_F(SchedulerTest, onFrameSignalMultipleDisplays) {
     SET_FLAG_FOR_TEST(flags::follower_display_backpressure, false);
     SET_FLAG_FOR_TEST(flags::follower_display_backpressure_platform, false);
