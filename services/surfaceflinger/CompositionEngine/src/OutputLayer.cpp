@@ -16,6 +16,7 @@
 
 #include <DisplayHardware/Hal.h>
 #include <aidl/android/hardware/graphics/composer3/LutProperties.h>
+#include <android-base/properties.h>
 #include <android-base/stringprintf.h>
 #include <common/trace.h>
 #include <compositionengine/DisplayColorProfile.h>
@@ -644,8 +645,17 @@ void OutputLayer::updateCompositionState(
 
     // These are evaluated every frame as they can potentially change at any
     // time.
+    // The display hardware may tone map HDR much darker than RenderEngine does. Protected content
+    // is left to the hardware, as RenderEngine may not be able to read it.
+    static const bool sHdrClientComposition =
+            base::GetBoolProperty("debug.sf.hdr_client_composition", false);
+    const auto transfer = state.dataspace & HAL_DATASPACE_TRANSFER_MASK;
+    const bool hdrClientComposition = sHdrClientComposition &&
+            !layerFEState->hasProtectedContent &&
+            (transfer == HAL_DATASPACE_TRANSFER_ST2084 || transfer == HAL_DATASPACE_TRANSFER_HLG);
+
     if (layerFEState->forceClientComposition || !profile.isDataspaceSupported(state.dataspace) ||
-        forceClientComposition) {
+        forceClientComposition || hdrClientComposition) {
         state.forceClientComposition = true;
     }
 }
